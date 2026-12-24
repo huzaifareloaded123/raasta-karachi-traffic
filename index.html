@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RAASTA | Karachi Smart Traffic</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family: Arial, sans-serif;
+        background: #080e19;
+        color: #f5f7fb;
+        height: 100vh;
+        overflow: hidden;
+      }
+      header {
+        height: 65px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 25px;
+        background: #101a2b;
+        border-bottom: 1px solid #26354b;
+      }
+      .logo {
+        font-size: 23px;
+        font-weight: 800;
+        letter-spacing: 2px;
+      }
+      .logo span {
+        color: #25d6a2;
+      }
+      .status {
+        font-size: 12px;
+        color: #25d6a2;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 370px minmax(0, 1fr);
+        height: calc(100vh - 65px);
+      }
+      .sidebar {
+        padding: 22px;
+        overflow-y: auto;
+        background: #101a2b;
+        border-right: 1px solid #26354b;
+      }
+      h2 {
+        font-size: 23px;
+        margin-bottom: 8px;
+      }
+      .sub {
+        font-size: 13px;
+        color: #91a1b8;
+        margin-bottom: 23px;
+      }
+      .field {
+        margin-bottom: 16px;
+        position: relative;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        color: #9eafc5;
+        margin-bottom: 8px;
+      }
+      input {
+        width: 100%;
+        padding: 14px;
+        border: 1px solid #33435a;
+        background: #0a1423;
+        border-radius: 9px;
+        color: white;
+        outline: none;
+        font-size: 14px;
+      }
+      input:focus {
+        border-color: #25d6a2;
+      }
+      .suggestions {
+        display: none;
+        position: absolute;
+        top: 70px;
+        left: 0;
+        width: 100%;
+        max-height: 210px;
+        overflow-y: auto;
+        z-index: 1000;
+        background: #17243a;
+        border: 1px solid #33435a;
+        border-radius: 9px;
+      }
+      .suggestion {
+        padding: 12px;
+        font-size: 13px;
+        cursor: pointer;
+        border-bottom: 1px solid #26354b;
+      }
+      .suggestion:hover {
+        background: #263c54;
+      }
+      button {
+        width: 100%;
+        padding: 14px;
+        border: 0;
+        border-radius: 9px;
+        background: #20c997;
+        color: #061b18;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #35e2ad;
+      }
+      .secondary {
+        margin-top: 9px;
+        background: #26364d;
+        color: white;
+      }
+      .traffic-button {
+        margin-top: 9px;
+        background: #176e60;
+        color: white;
+      }
+      .result {
+        margin-top: 18px;
+        padding: 15px;
+        background: #17243a;
+        border: 1px solid #263b54;
+        border-radius: 10px;
+        display: none;
+      }
+      .result h3 {
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+      .result p {
+        font-size: 13px;
+        color: #b8c6d8;
+        margin: 7px 0;
+      }
+      .section-title {
+        font-size: 14px;
+        margin: 24px 0 12px;
+      }
+      .legend {
+        display: flex;
+        gap: 13px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: #bac7d7;
+      }
+      .dot {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        margin-right: 5px;
+      }
+      .traffic-note {
+        padding: 13px;
+        background: #17243a;
+        border-radius: 9px;
+        color: #aebdd0;
+        font-size: 12px;
+        line-height: 1.6;
+        margin-top: 14px;
+      }
+      #map {
+        height: 100%;
+        width: 100%;
+        background: #111b2b;
+      }
+      .map-area {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+      }
+      .map-controls {
+        position: absolute;
+        z-index: 500;
+        right: 20px;
+        top: 20px;
+      }
+      .map-controls button {
+        width: auto;
+        padding: 11px 15px;
+        background: #101a2b;
+        color: white;
+        border: 1px solid #40516a;
+      }
+      .leaflet-container {
+        font-family: Arial, sans-serif;
+      }
+      @media (max-width: 750px) {
+        body {
+          height: auto;
+          overflow: auto;
+        }
+        header {
+          height: 60px;
+        }
+        main {
+          display: flex;
+          flex-direction: column;
+          height: auto;
+        }
+        .sidebar {
+          width: 100%;
+          overflow: visible;
+        }
+        .map-area {
+          height: 65vh;
+          min-height: 400px;
+        }
+        #map {
+          height: 100%;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <div class="logo">RAAS<span>TA</span></div>
+      <div class="status">● KARACHI TRAFFIC MAP</div>
+    </header>
+
+    <main>
+      <aside class="sidebar">
+        <h2>Karachi Traffic</h2>
+        <p class="sub">Search an area and explore road traffic.</p>
+
+        <h3 class="section-title">Check Area Traffic</h3>
+        <div class="field">
+          <label>AREA NAME</label>
+          <input
+            id="areaSearch"
+            placeholder="Search e.g. Nazimabad..."
+            autocomplete="off"
+          />
+          <div class="suggestions" id="areaSuggestions"></div>
+        </div>
+        <button onclick="searchArea()">Check Area Traffic →</button>
+
+        <h3 class="section-title">Plan Your Journey</h3>
+
+        <div class="field">
+          <label>START LOCATION</label>
+          <input
+            id="start"
+            placeholder="Starting location..."
+            autocomplete="off"
+          />
+          <div class="suggestions" id="startSuggestions"></div>
+        </div>
+
+        <div class="field">
+          <label>DESTINATION</label>
+          <input id="end" placeholder="Destination..." autocomplete="off" />
+          <div class="suggestions" id="endSuggestions"></div>
+        </div>
+
+        <button onclick="findRoute()">Find Route →</button>
+        <button class="secondary" onclick="myLocation()">
+          ◎ Use My Location
+        </button>
+        <button class="traffic-button" onclick="toggleTraffic()">
+          Traffic ON / OFF
+        </button>
+
+        <div class="result" id="result">
+          <h3>YOUR JOURNEY</h3>
+          <p id="distance"></p>
+          <p id="duration"></p>
+          <p id="routeStatus"></p>
+        </div>
+
+        <h3 class="section-title">Traffic Legend</h3>
+        <div class="legend">
+          <span><i class="dot" style="background: #20c978"></i>Free</span>
+          <span><i class="dot" style="background: #ffbd39"></i>Moderate</span>
+          <span><i class="dot" style="background: #ff4d4d"></i>Heavy</span>
+        </div>
+
+        <div class="traffic-note">
+          <b>Live Traffic</b><br />
+          Traffic colours depend on TomTom data availability and your API key
+          permissions. Traffic causes are not automatically verified.
+        </div>
+
+        <h3 class="section-title">Popular Karachi Areas</h3>
+        <div class="traffic-note">
+          North Nazimabad · Nazimabad · Naya Nazimabad · Gulshan-e-Iqbal ·
+          Gulistan-e-Jauhar · Saddar · Clifton · DHA · Malir · Korangi · Orangi
+          Town · Federal B Area
+        </div>
+      </aside>
+
+      <section class="map-area">
+        <div id="map"></div>
+        <div class="map-controls">
+          <button onclick="map.setView([24.905,67.082],11)">Reset Map</button>
+        </div>
+      </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+      // Add your NEW TomTom API key here
+      const TOMTOM_KEY = 'mXnCCRiuBYeIDkpZ8ar4xzJLK3pIWgqe';
+
+      // Map setup
+      const map = L.map('map').setView([24.905, 67.082], 11);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
+        maxZoom: 19,
+      }).addTo(map);
+
+      // Traffic layer
+      let trafficOn = false;
+
+      const trafficLayer = L.tileLayer(
+        `https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${TOMTOM_KEY}`,
+        { opacity: 0.85, attribution: 'Traffic © TomTom' }
+      );
+
+      function toggleTraffic() {
+        if (!TOMTOM_KEY || TOMTOM_KEY === 'PASTE_YOUR_NEW_TOMTOM_KEY_HERE') {
+          alert('Please add your TomTom API key first.');
+          return;
+        }
+        if (trafficOn) {
+          map.removeLayer(trafficLayer);
+          trafficOn = false;
+        } else {
+          trafficLayer.addTo(map);
+          trafficOn = true;
+        }
+      }
+
+      trafficLayer.on('tileerror', () => {
+        console.error(
+          'Traffic tiles failed. Check TomTom key and API permissions.'
+        );
+      });
+
+      // Karachi areas
+      const places = [
+        'North Nazimabad',
+        'North Nazimabad Block A',
+        'North Nazimabad Block B',
+        'North Nazimabad Block C',
+        'North Nazimabad Block D',
+        'North Nazimabad Block E',
+        'North Nazimabad Block F',
+        'North Nazimabad Block G',
+        'North Nazimabad Block H',
+        'North Nazimabad Block I',
+        'North Nazimabad Block J',
+        'North Nazimabad Block K',
+        'North Nazimabad Block L',
+        'North Nazimabad Block M',
+        'North Nazimabad Block N',
+        'North Nazimabad Block O',
+        'North Nazimabad Block P',
+        'North Nazimabad Block Q',
+        'North Nazimabad Block R',
+        'North Nazimabad Block S',
+        'North Nazimabad Block T',
+        'Nazimabad',
+        'Nazimabad No. 1',
+        'Nazimabad No. 2',
+        'Nazimabad No. 3',
+        'Nazimabad No. 4',
+        'Nazimabad No. 5',
+        'Nazimabad No. 6',
+        'Naya Nazimabad',
+        'Federal B Area',
+        'Gulberg',
+        'Liaquatabad',
+        'Gulshan-e-Iqbal',
+        'Gulistan-e-Jauhar',
+        'Johar Chowrangi',
+        'Bahadurabad',
+        'PECHS',
+        'Tariq Road',
+        'Saddar',
+        'MA Jinnah Road',
+        'Clifton',
+        'DHA Phase 1',
+        'DHA Phase 2',
+        'DHA Phase 5',
+        'DHA Phase 6',
+        'Korangi',
+        'Landhi',
+        'Malir',
+        'Shah Faisal Colony',
+        'Airport',
+        'Orangi Town',
+        'Baldia Town',
+        'SITE Area',
+        'Surjani Town',
+        'New Karachi',
+        'Buffer Zone',
+        'Shadman Town',
+        'Ayesha Manzil',
+        'Hyderi',
+        'Five Star Chowrangi',
+        'Nagan Chowrangi',
+        'Super Highway',
+        'Sohrab Goth',
+        'University Road',
+        'NIPA',
+        'Abul Hasan Isphahani Road',
+        'Karsaz',
+        'Garden',
+        'Lyari',
+        'Keamari',
+        'Manora',
+        'Port Qasim',
+        'Scheme 33',
+        'Safoora Chowrangi',
+        'Memon Goth',
+      ];
+
+      // Autocomplete
+      function setupAutocomplete(inputId, boxId) {
+        const input = document.getElementById(inputId);
+        const box = document.getElementById(boxId);
+
+        input.addEventListener('input', () => {
+          const query = input.value.trim().toLowerCase();
+          box.innerHTML = '';
+
+          if (!query) {
+            box.style.display = 'none';
+            return;
+          }
+
+          const matches = places
+            .filter((p) => p.toLowerCase().startsWith(query))
+            .slice(0, 12);
+
+          matches.forEach((place) => {
+            const item = document.createElement('div');
+            item.className = 'suggestion';
+            item.textContent = place;
+            item.onclick = () => {
+              input.value = place;
+              box.style.display = 'none';
+            };
+            box.appendChild(item);
+          });
+
+          box.style.display = matches.length ? 'block' : 'none';
+        });
+
+        document.addEventListener('click', (e) => {
+          if (!input.contains(e.target) && !box.contains(e.target)) {
+            box.style.display = 'none';
+          }
+        });
+      }
+
+      setupAutocomplete('areaSearch', 'areaSuggestions');
+      setupAutocomplete('start', 'startSuggestions');
+      setupAutocomplete('end', 'endSuggestions');
+
+      // Geocode a Karachi location
+      async function geocode(place) {
+        const url =
+          'https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' +
+          encodeURIComponent(place + ', Karachi, Pakistan');
+
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Location service unavailable.');
+
+        const data = await response.json();
+        if (!data.length) throw new Error('Location not found: ' + place);
+
+        return [Number(data[0].lon), Number(data[0].lat)];
+      }
+
+      // Search an area
+      let areaMarker = null;
+
+      async function searchArea() {
+        const area = document.getElementById('areaSearch').value.trim();
+        if (!area) {
+          alert('Please enter an area name.');
+          return;
+        }
+
+        const button = document.querySelector('.sidebar button');
+        button.textContent = 'Searching...';
+        button.disabled = true;
+
+        try {
+          const coords = await geocode(area);
+          map.setView([coords[1], coords[0]], 14);
+
+          if (areaMarker) map.removeLayer(areaMarker);
+
+          areaMarker = L.marker([coords[1], coords[0]])
+            .addTo(map)
+            .bindPopup('<b>' + area + '</b><br>Selected Karachi area')
+            .openPopup();
+
+          if (!trafficOn && TOMTOM_KEY !== 'PASTE_YOUR_NEW_TOMTOM_KEY_HERE') {
+            trafficLayer.addTo(map);
+            trafficOn = true;
+          }
+        } catch (error) {
+          alert(error.message);
+        } finally {
+          button.textContent = 'Check Area Traffic →';
+          button.disabled = false;
+        }
+      }
+
+      // Route
+      let routeLine = null,
+        startMarker = null,
+        endMarker = null;
+
+      async function findRoute() {
+        const start = document.getElementById('start').value.trim();
+        const end = document.getElementById('end').value.trim();
+
+        if (!start || !end) {
+          alert('Enter start and destination.');
+          return;
+        }
+
+        const button = document.querySelectorAll('.sidebar button')[1];
+        button.textContent = 'Finding route...';
+        button.disabled = true;
+
+        try {
+          const a = await geocode(start);
+          const b = await geocode(end);
+
+          const url = `https://router.project-osrm.org/route/v1/driving/${a[0]},${a[1]};${b[0]},${b[1]}?overview=full&geometries=geojson`;
+
+          const response = await fetch(url);
+          const data = await response.json();
+
+          if (!data.routes || !data.routes.length)
+            throw new Error('No route found.');
+
+          const route = data.routes[0];
+
+          if (routeLine) map.removeLayer(routeLine);
+          if (startMarker) map.removeLayer(startMarker);
+          if (endMarker) map.removeLayer(endMarker);
+
+          routeLine = L.geoJSON(route.geometry, {
+            style: { color: '#20d6a2', weight: 6, opacity: 0.9 },
+          }).addTo(map);
+
+          startMarker = L.marker([a[1], a[0]])
+            .addTo(map)
+            .bindPopup('Start: ' + start);
+          endMarker = L.marker([b[1], b[0]])
+            .addTo(map)
+            .bindPopup('Destination: ' + end);
+
+          map.fitBounds(routeLine.getBounds(), { padding: [40, 40] });
+
+          document.getElementById('distance').textContent =
+            'Distance: ' + (route.distance / 1000).toFixed(1) + ' km';
+          document.getElementById('duration').textContent =
+            'Estimated time: ' + Math.round(route.duration / 60) + ' minutes';
+          document.getElementById('routeStatus').textContent =
+            'OSRM estimate, not live-traffic adjusted.';
+          document.getElementById('result').style.display = 'block';
+        } catch (error) {
+          alert(error.message);
+        } finally {
+          button.textContent = 'Find Route →';
+          button.disabled = false;
+        }
+      }
+
+      // Current location
+      function myLocation() {
+        if (!navigator.geolocation) {
+          alert('Location not supported.');
+          return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+            map.setView([lat, lon], 15);
+            L.marker([lat, lon])
+              .addTo(map)
+              .bindPopup('Your location')
+              .openPopup();
+          },
+          () => {
+            alert('Please allow location permission.');
+          }
+        );
+      }
+    </script>
+  </body>
+</html>
